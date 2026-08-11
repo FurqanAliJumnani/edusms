@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>HRM Setup Instructions</title>
+<style>
+body{font-family:sans-serif;max-width:800px;margin:auto;padding:2rem;line-height:1.6}
+h1{color:#0049AF}
+code{background:#f3f4f6;padding:2px 6px;border-radius:4px;font-size:.9em}
+ol li{margin-bottom:.75rem}
+pre{background:#1f2937;color:#fff;padding:1rem;border-radius:8px;overflow-x:auto}
+.s{margin-top:2rem;padding:1.5rem;border:2px solid #d1fae5;border-radius:12px;background:#ecfdf5}
+</style>
+</head>
+<body>
+<h1>HRM &amp; Admin Management System</h1>
+<p><strong>Offline, local-first setup guide</strong></p>
+
+<h2>Requirements</h2>
+<ul>
+<li><a href="https://www.apachefriends.org/">XAMPP</a> (with Apache + MySQL)</li>
+<li>A modern web browser (Chrome/Edge/Firefox)</li>
+</ul>
+
+<h2>Installation Steps</h2>
+<ol>
+<li><strong>Install XAMPP</strong> if you haven't already</li>
+<li><strong>Start XAMPP</strong> — open XAMPP Control Panel and start <strong>Apache</strong> and <strong>MySQL</strong></li>
+<li><strong>Copy project folder</strong> — put the <code>hrm-system</code> folder inside <code>C:\xampp\htdocs\</code></li>
+<li><strong>Import database</strong>:
+<ul>
+<li>Open browser and go to <a href="http://localhost/phpmyadmin">http://localhost/phpmyadmin</a></li>
+<li>Click <strong>New</strong> on the left sidebar</li>
+<li>Set database name to <code>hrm_system</code>, click <strong>Create</strong></li>
+<li>Click the <strong>Import</strong> tab</li>
+<li>Click <strong>Choose File</strong> and select <code>database.sql</code> from the project folder</li>
+<li>Click <strong>Go</strong> at the bottom</li>
+</ul>
+</li>
+<li><strong>Access the system</strong> — go to <a href="http://localhost/hrm-system">http://localhost/hrm-system</a></li>
+<li><strong>Login</strong> — Username: <code>admin</code>, Password: <code>admin123</code></li>
+</ol>
+
+<div class="s">
+<h3>✅ All set!</h3>
+<p>No additional configuration needed. The database credentials in <code>php/db.php</code> are pre-configured for localhost.</p>
+</div>
+
+<h2>To share with someone else</h2>
+<p>Zip the entire <code>hrm-system</code> folder and send it. They just need XAMPP and follow steps 2–6 above.</p>
+
+<h2>Default Login</h2>
+<table border="1" cellpadding="8" cellspacing="0" style="border-collapse:collapse">
+<tr><th>Username</th><th>Password</th><th>Role</th></tr>
+<tr><td>admin</td><td>admin123</td><td>System Administrator</td></tr>
+</table>
+</body>
+</html>

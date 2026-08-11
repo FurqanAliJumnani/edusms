@@ -1,0 +1,17 @@
+# Backup archives
+*.zip
+backup_*/
+
+# Upload scripts containing live FTP credentials
+upload.ps1
+upload2.ps1
+upload_html.ps1
+
+# Logs
+*.log
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

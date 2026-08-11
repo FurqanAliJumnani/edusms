@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HRM Platform - Master Admin Panel</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .stat-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+        .stat-card { background: var(--card-bg, #fff); border: 1px solid var(--border, #e5e7eb); border-radius: var(--radius-md, .75rem); padding: 1.1rem 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+        .stat-card .label { font-size: .8rem; color: var(--gray-500, #6b7280); text-transform: uppercase; letter-spacing: .04em; }
+        .stat-card .value { font-size: 1.6rem; font-weight: 700; margin-top: .25rem; color: var(--gray-900, #111827); }
+        .stat-card.suspended .value { color: #d97706; }
+        .stat-card.deleted .value { color: var(--danger, #dc2626); }
+        .master-nav { display: flex; gap: .5rem; }
+        .cred-box { background: var(--gray-50, #f9fafb); border: 1px dashed var(--gray-300, #d1d5db); border-radius: .5rem; padding: .75rem 1rem; font-size: .85rem; margin-top: 1rem; display: none; }
+        .cred-box.show { display: block; }
+        .status-badge.suspended { background: #fef3c7; color: #b45309; }
+        .status-badge.deleted { background: #fee2e2; color: #b91c1c; }
+        .status-badge.active { background: #dcfce7; color: #15803d; }
+        .mono { font-family: ui-monospace, Consolas, monospace; font-size: .82rem; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+        @media (max-width: 560px) { .form-row { grid-template-columns: 1fr; } }
+        .muted { color: var(--gray-400, #9ca3af); }
+    </style>
+</head>
+<body>
+    <div class="overlay" id="overlay"></div>
+
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+            <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+            </svg>
+            <span class="brand-text">HRM Platform</span>
+        </div>
+        <nav class="sidebar-nav">
+            <a href="#" class="nav-link active" data-page="institutes">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
+                </svg>
+                <span>Institutes</span>
+            </a>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="user-info">
+                <div class="user-avatar">
+                    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                    </svg>
+                </div>
+                <div class="user-details">
+                    <span class="user-name" id="userName">Master</span>
+                    <span class="user-role">Platform Admin</span>
+                </div>
+            </div>
+            <button class="btn btn-logout" id="logoutBtn">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
+                </svg>
+                <span>Sign Out</span>
+            </button>
+        </div>
+    </aside>
+
+    <main class="main">
+        <header class="topbar">
+            <button class="hamburger" id="hamburger" aria-label="Toggle sidebar">
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+                </svg>
+            </button>
+            <span class="sidebar-trigger-label">Menu</span>
+            <div class="topbar-title">
+                <h1>Master Admin Panel</h1>
+            </div>
+            <div class="topbar-right">
+                <div class="datetime" id="datetime"></div>
+            </div>
+        </header>
+
+        <div class="content">
+            <div class="stat-cards">
+                <div class="stat-card">
+                    <div class="label">Total Institutes</div>
+                    <div class="value" id="statTotal">-</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">Active</div>
+                    <div class="value" id="statActive">-</div>
+                </div>
+                <div class="stat-card suspended">
+                    <div class="label">Suspended</div>
+                    <div class="value" id="statSuspended">-</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">Platform Students</div>
+                    <div class="value" id="statStudents">-</div>
+                </div>
+            </div>
+
+            <div class="page-section">
+                <div class="section-toolbar">
+                    <h3>All Institutes</h3>
+                    <div class="master-nav">
+                        <button class="btn btn-sm btn-secondary" id="refreshBtn">
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/>
+                            </svg>
+                            Refresh
+                        </button>
+                        <button class="btn btn-sm btn-primary" id="addInstituteBtn">
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                                <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+                            </svg>
+                            Add Institute
+                        </button>
+                    </div>
+                </div>
+                <div class="table-wrapper">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Code</th>
+                                <th>Institute</th>
+                                <th>Plan</th>
+                                <th>Status</th>
+                                <th>Admins</th>
+                                <th>Students</th>
+                                <th>Revenue</th>
+                                <th>Created</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="instituteTableBody">
+                            <tr><td colspan="9" class="empty-cell">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Add Institute Modal -->
+    <div class="modal-overlay" id="addInstituteModal" style="display:none;">
+        <div class="modal modal-lg">
+            <div class="modal-header">
+                <h3>Add Institute</h3>
+                <button class="modal-close" onclick="closeAddModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="addInstituteForm" class="modal-form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Institute Name *</label>
+                            <input type="text" id="ai_name" class="form-input" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Subscription Plan</label>
+                            <select id="ai_plan" class="form-select">
+                                <option>Free</option>
+                                <option>Basic</option>
+                                <option>Premium</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Contact Email</label>
+                            <input type="email" id="ai_email" class="form-input">
+                        </div>
+                        <div class="form-group">
+                            <label>Contact Phone</label>
+                            <input type="text" id="ai_phone" class="form-input">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Address</label>
+                        <input type="text" id="ai_address" class="form-input">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Super Admin Username <span class="muted">(auto if empty)</span></label>
+                            <input type="text" id="ai_username" class="form-input" autocomplete="off">
+                        </div>
+                        <div class="form-group">
+                            <label>Super Admin Password <span class="muted">(default admin123)</span></label>
+                            <input type="text" id="ai_password" class="form-input" autocomplete="off">
+                        </div>
+                    </div>
+                </form>
+                <div class="cred-box" id="credBox"></div>
+            </div>
+            <div class="modal-footer" style="display:flex;gap:.5rem;justify-content:flex-end;padding:1rem;border-top:1px solid var(--border,#e5e7eb);">
+                <button class="btn btn-sm btn-secondary" onclick="closeAddModal()">Close</button>
+                <button class="btn btn-sm btn-primary" id="ai_submit">Create Institute</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Institute Modal -->
+    <div class="modal-overlay" id="editInstituteModal" style="display:none;">
+        <div class="modal modal-lg">
+            <div class="modal-header">
+                <h3>Edit Institute</h3>
+                <button class="modal-close" onclick="closeEditModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="editInstituteForm" class="modal-form">
+                    <input type="hidden" id="ei_id">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Institute Name *</label>
+                            <input type="text" id="ei_name" class="form-input" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Subscription Plan</label>
+                            <select id="ei_plan" class="form-select">
+                                <option>Free</option>
+                                <option>Basic</option>
+                                <option>Premium</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Contact Email</label>
+                            <input type="email" id="ei_email" class="form-input">
+                        </div>
+                        <div class="form-group">
+                            <label>Contact Phone</label>
+                            <input type="text" id="ei_phone" class="form-input">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Address</label>
+                        <input type="text" id="ei_address" class="form-input">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer" style="display:flex;gap:.5rem;justify-content:flex-end;padding:1rem;border-top:1px solid var(--border,#e5e7eb);">
+                <button class="btn btn-sm btn-secondary" onclick="closeEditModal()">Close</button>
+                <button class="btn btn-sm btn-primary" id="ei_submit">Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            const adminRaw = sessionStorage.getItem('admin');
+            let admin = null;
+            try { admin = adminRaw ? JSON.parse(adminRaw) : null; } catch (e) { admin = null; }
+
+            if (!admin || admin.role !== 'Master Admin') {
+                window.location.href = 'index.html';
+                return;
+            }
+
+            document.getElementById('userName').textContent = admin.full_name || admin.username;
+
+            // ---- shared helpers ----
+            function escHtml(s) {
+                return String(s ?? '').replace(/[&<>"']/g, function (c) {
+                    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+                });
+            }
+
+            function showToast(msg, type) {
+                const c = document.getElementById('toastContainer');
+                const t = document.createElement('div');
+                t.className = 'toast ' + (type === 'error' ? 'toast-error' : 'toast-success');
+                t.textContent = msg;
+                c.appendChild(t);
+                setTimeout(function () { t.remove(); }, 3500);
+            }
+
+            function fmtMoney(n) {
+                return 'Rs ' + (Number(n) || 0).toLocaleString('en-IN');
+            }
+
+            // ---- datetime ----
+            function updateClock() {
+                const el = document.getElementById('datetime');
+                if (el) el.textContent = new Date().toLocaleString();
+            }
+            updateClock();
+            setInterval(updateClock, 1000);
+
+            // ---- sidebar / overlay ----
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('overlay');
+            document.getElementById('hamburger').addEventListener('click', function () {
+                sidebar.classList.toggle('open');
+                overlay.style.display = sidebar.classList.contains('open') ? 'block' : 'none';
+            });
+            overlay.addEventListener('click', function () {
+                sidebar.classList.remove('open');
+                overlay.style.display = 'none';
+            });
+
+            // ---- logout ----
+            document.getElementById('logoutBtn').addEventListener('click', async function () {
+                try { await fetch('php/logout.php'); } catch (e) {}
+                sessionStorage.removeItem('admin');
+                window.location.href = 'index.html';
+            });
+
+            // ---- data loading ----
+            async function api(url, opts) {
+                const resp = await fetch(url, opts);
+                if (resp.status === 401 || resp.status === 403) {
+                    sessionStorage.removeItem('admin');
+                    window.location.href = 'index.html';
+                    throw new Error('Not authorized');
+                }
+                const data = await resp.json();
+                if (!resp.ok) throw new Error(data.message || 'Request failed');
+                return data;
+            }
+
+            function renderStats(t) {
+                document.getElementById('statTotal').textContent = t.institutes ?? '-';
+                document.getElementById('statActive').textContent = t.active ?? '-';
+                document.getElementById('statSuspended').textContent = t.suspended ?? '-';
+                document.getElementById('statStudents').textContent = (Number(t.students) || 0).toLocaleString('en-IN');
+            }
+
+            function renderInstitutes(inst) {
+                const tb = document.getElementById('instituteTableBody');
+                if (!inst.length) {
+                    tb.innerHTML = '<tr><td colspan="9" class="empty-cell">No institutes yet. Add the first one!</td></tr>';
+                    return;
+                }
+                tb.innerHTML = inst.map(function (i) {
+                    const created = (i.created_at || '').slice(0, 10);
+                    const students = (Number(i.students_count) || 0) + (Number(i.lib_count) || 0) + (Number(i.deg_count) || 0);
+                    let actions = '';
+                    if (i.status === 'active') {
+                        actions = '<button class="btn-action btn-action-warning" onclick="window.__suspend(' + i.id + ')">Suspend</button>';
+                    } else if (i.status === 'suspended') {
+                        actions = '<button class="btn-action btn-action-success" onclick="window.__activate(' + i.id + ')">Activate</button>';
+                    } else {
+                        actions = '<span class="muted">Deleted</span>';
+                    }
+                    actions += ' <button class="btn-action btn-action-primary" onclick="window.__edit(' + i.id + ')">Edit</button>';
+                    if (i.status !== 'deleted') {
+                        actions += ' <button class="btn-action btn-action-danger" onclick="window.__del(' + i.id + ')">Delete</button>';
+                    }
+                    return '<tr>' +
+                        '<td class="mono">' + escHtml(i.institute_code) + '</td>' +
+                        '<td><strong>' + escHtml(i.name) + '</strong>' + (i.contact_email ? '<br><span class="muted">' + escHtml(i.contact_email) + '</span>' : '') + '</td>' +
+                        '<td>' + escHtml(i.subscription_plan || 'Free') + '</td>' +
+                        '<td><span class="status-badge ' + escHtml(i.status) + '">' + escHtml(i.status) + '</span></td>' +
+                        '<td>' + (Number(i.admin_count) || 0) + '</td>' +
+                        '<td>' + students + '</td>' +
+                        '<td>' + fmtMoney(i.revenue) + '</td>' +
+                        '<td>' + escHtml(created) + '</td>' +
+                        '<td style="white-space:nowrap;">' + actions + '</td>' +
+                        '</tr>';
+                }).join('');
+            }
+
+            async function loadInstitutes() {
+                try {
+                    const data = await api('php/master.php');
+                    renderStats(data.total);
+                    renderInstitutes(data.institutes);
+                } catch (e) {
+                    if (e.message !== 'Not authorized') showToast('Failed to load institutes: ' + e.message, 'error');
+                }
+            }
+
+            document.getElementById('refreshBtn').addEventListener('click', loadInstitutes);
+
+            // ---- add institute ----
+            document.getElementById('addInstituteBtn').addEventListener('click', function () {
+                document.getElementById('addInstituteForm').reset();
+                document.getElementById('credBox').className = 'cred-box';
+                document.getElementById('credBox').innerHTML = '';
+                document.getElementById('addInstituteModal').style.display = 'flex';
+            });
+            window.closeAddModal = function () { document.getElementById('addInstituteModal').style.display = 'none'; };
+            document.getElementById('ai_submit').addEventListener('click', async function () {
+                const payload = {
+                    name: document.getElementById('ai_name').value.trim(),
+                    subscription_plan: document.getElementById('ai_plan').value,
+                    contact_email: document.getElementById('ai_email').value.trim(),
+                    contact_phone: document.getElementById('ai_phone').value.trim(),
+                    address: document.getElementById('ai_address').value.trim(),
+                    admin_username: document.getElementById('ai_username').value.trim(),
+                    admin_password: document.getElementById('ai_password').value.trim()
+                };
+                if (!payload.name) { showToast('Institute name is required.', 'error'); return; }
+                const btn = document.getElementById('ai_submit');
+                btn.disabled = true;
+                try {
+                    const data = await api('php/master.php', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    const cred = data.institute;
+                    const box = document.getElementById('credBox');
+                    box.innerHTML = '<strong>Institute created!</strong><br>' +
+                        'Code: <span class="mono">' + escHtml(cred.institute_code) + '</span><br>' +
+                        'Login: <span class="mono">' + escHtml(cred.admin_username) + '</span> / <span class="mono">' + escHtml(cred.admin_password) + '</span>';
+                    box.className = 'cred-box show';
+                    document.getElementById('addInstituteForm').reset();
+                    loadInstitutes();
+                    showToast('Institute created.');
+                } catch (e) {
+                    if (e.message !== 'Not authorized') showToast(e.message, 'error');
+                } finally {
+                    btn.disabled = false;
+                }
+            });
+
+            // ---- edit institute ----
+            let institutesCache = [];
+            window.__edit = function (id) {
+                const i = institutesCache.find(function (x) { return x.id === id; });
+                if (!i) return;
+                document.getElementById('ei_id').value = i.id;
+                document.getElementById('ei_name').value = i.name;
+                document.getElementById('ei_plan').value = i.subscription_plan || 'Free';
+                document.getElementById('ei_email').value = i.contact_email || '';
+                document.getElementById('ei_phone').value = i.contact_phone || '';
+                document.getElementById('ei_address').value = i.address || '';
+                document.getElementById('editInstituteModal').style.display = 'flex';
+            };
+            window.closeEditModal = function () { document.getElementById('editInstituteModal').style.display = 'none'; };
+            document.getElementById('ei_submit').addEventListener('click', async function () {
+                const id = document.getElementById('ei_id').value;
+                const payload = {
+                    id: Number(id),
+                    name: document.getElementById('ei_name').value.trim(),
+                    subscription_plan: document.getElementById('ei_plan').value,
+                    contact_email: document.getElementById('ei_email').value.trim(),
+                    contact_phone: document.getElementById('ei_phone').value.trim(),
+                    address: document.getElementById('ei_address').value.trim()
+                };
+                if (!payload.name) { showToast('Institute name is required.', 'error'); return; }
+                const btn = document.getElementById('ei_submit');
+                btn.disabled = true;
+                try {
+                    await api('php/master.php', {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    closeEditModal();
+                    loadInstitutes();
+                    showToast('Institute updated.');
+                } catch (e) {
+                    if (e.message !== 'Not authorized') showToast(e.message, 'error');
+                } finally {
+                    btn.disabled = false;
+                }
+            });
+
+            // ---- suspend / activate / delete ----
+            window.__suspend = function (id) {
+                if (!confirm('Suspend this institute? Its staff will not be able to log in.')) return;
+                setStatus(id, 'suspended');
+            };
+            window.__activate = function (id) {
+                setStatus(id, 'active');
+            };
+            window.__del = function (id) {
+                const i = institutesCache.find(function (x) { return x.id === id; });
+                if (!confirm('Delete institute "' + (i ? i.name : id) + '"? This blocks all its users from logging in.')) return;
+                setStatus(id, 'deleted');
+            };
+
+            async function setStatus(id, status) {
+                try {
+                    await api('php/master.php', {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ id: Number(id), status: status })
+                    });
+                    loadInstitutes();
+                    showToast('Institute ' + status + '.');
+                } catch (e) {
+                    if (e.message !== 'Not authorized') showToast(e.message, 'error');
+                }
+            }
+
+            // ---- init ----
+            loadInstitutes().then(function () {
+                fetch('php/master.php').then(function (r) { return r.json(); }).then(function (d) {
+                    if (d.success) institutesCache = d.institutes;
+                }).catch(function () {});
+            });
+        })();
+    </script>
+</body>
+</html>
